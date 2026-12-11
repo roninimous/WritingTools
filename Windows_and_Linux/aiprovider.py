@@ -352,14 +352,13 @@ class GeminiProvider(AIProvider):
             DropdownSetting(
                 name="model_name",
                 display_name="Model",
-                default_value="gemini-flash-latest",
+                default_value="gemini-3.5-flash",
                 description="Select Gemini model to use",
                 options=[
-                    # `gemini-flash-latest` is a Google-managed alias that currently
-                    # points to Gemini 3 Flash Preview — fast (~1–2s) and high
-                    # quality. Capped at 20 free requests/day per the model's free
-                    # tier.
-                    ("⭐ Gemini Flash Latest (very fast | only 20 free uses/day)", "gemini-flash-latest"),
+                    # Gemini 3.5 Flash — fast and high quality. (The old
+                    # `gemini-flash-latest` alias 404s on the v1 API that newer
+                    # google-genai SDKs default to.) Limited free daily quota.
+                    ("⭐ Gemini 3.5 Flash (very fast | limited free uses/day)", "gemini-3.5-flash"),
                     # Gemma 4 models are unlimited on the free tier but noticeably
                     # slower (8–15s typical) since they run on different
                     # infrastructure.

@@ -213,7 +213,7 @@ class WritingToolApp(QtWidgets.QApplication):
 
         v9 (introduced 2026):
           • Google deprecated the Gemma 3 family. Migrate every v8 user on a
-            now-deprecated preset to the new default (`gemini-flash-latest`)
+            now-deprecated preset to the new default (`gemini-3.5-flash`)
             so they immediately land on the fast experience. They can opt
             into the unlimited-but-slow Gemma 4 options from the dropdown
             if they hit the 20/day Flash quota.
@@ -224,14 +224,15 @@ class WritingToolApp(QtWidgets.QApplication):
         """
         CURRENT_CONFIG_VERSION = 9
         # Default for new installs and migrating users.
-        NEW_DEFAULT_MODEL = 'gemini-flash-latest'
+        NEW_DEFAULT_MODEL = 'gemini-3.5-flash'
         # v8 -> v9 model mapping. Every retired preset is bumped to the new
         # default so users get the fast Flash-tier experience by default.
         V8_TO_V9_MAP = {
             'gemma-3-27b-it':           NEW_DEFAULT_MODEL,
             'gemma-3-4b-it':            NEW_DEFAULT_MODEL,
             'gemini-flash-lite-latest': NEW_DEFAULT_MODEL,
-            # 'gemini-flash-latest' itself is already current — no entry needed.
+            # `gemini-flash-latest` 404s on the v1 API used by newer SDKs.
+            'gemini-flash-latest':      NEW_DEFAULT_MODEL,
         }
 
         # New user (no config yet) — onboarding will create a fresh, current
