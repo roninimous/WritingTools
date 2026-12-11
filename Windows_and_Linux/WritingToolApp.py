@@ -244,16 +244,23 @@ class WritingToolApp(QtWidgets.QApplication):
         needs_v8 = not self.config.get('is_config_file_updated_for_v8', False)
         needs_v9 = not self.config.get('is_config_file_updated_for_v9', False)
 
-        if not needs_v8 and not needs_v9:
+        gemini_config = (
+            self.config.get('providers', {}).get('Gemini (Recommended)')
+        )
+        # Configs already stamped v9 can still hold the alias that now 404s,
+        # so this is checked independently of the version flags.
+        has_dead_model = (
+            gemini_config is not None
+            and gemini_config.get('model_name') == 'gemini-flash-latest'
+        )
+
+        if not needs_v8 and not needs_v9 and not has_dead_model:
             logging.debug('Config already up-to-date, no migration needed')
             return
 
         logging.info(f'Running config migration (needs_v8={needs_v8}, needs_v9={needs_v9})...')
 
         config_changed = False
-        gemini_config = (
-            self.config.get('providers', {}).get('Gemini (Recommended)')
-        )
 
         if gemini_config is not None:
             old_model = gemini_config.get('model_name', '')
@@ -289,6 +296,11 @@ class WritingToolApp(QtWidgets.QApplication):
                     gemini_config['model_name'] = new_model
                     logging.info(f'[v9] Bumped Gemini model "{old_model}" -> "{new_model}"')
                     config_changed = True
+
+            if gemini_config.get('model_name') == 'gemini-flash-latest':
+                gemini_config['model_name'] = NEW_DEFAULT_MODEL
+                logging.info(f'Replaced unavailable model "gemini-flash-latest" -> "{NEW_DEFAULT_MODEL}"')
+                config_changed = True
 
         # Stamp every version flag up to current so we never re-run on
         # subsequent startups, even if no fields actually needed changing

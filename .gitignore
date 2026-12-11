@@ -3,6 +3,11 @@
 .DS_Store
 Windows_and_Linux/config.json
 
+# Local virtualenv and build output (dist/config.json holds the API key)
+Windows_and_Linux/.venv/
+Windows_and_Linux/dist/
+Windows_and_Linux/build/
+
 .idea
 **/__pycache__
 **/*.mo
