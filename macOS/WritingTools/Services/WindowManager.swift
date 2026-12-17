@@ -48,9 +48,73 @@ class WindowManager: NSObject, NSWindowDelegate {
     /// Dock, so `NSApp.activate()` alone may not suffice. `orderFrontRegardless()`
     /// ensures the window appears above other apps even if activation is delayed.
     func bringWindowToFront(_ window: NSWindow) {
+        promoteToRegularApp(while: window)
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
+    }
+
+    // MARK: - Temporary Regular Activation
+
+    /// Windows that currently need the app to be a regular (Dock) app.
+    private var foregroundWindows = NSHashTable<NSWindow>.weakObjects()
+    private var foregroundWindowCloseObservers: [ObjectIdentifier: [NSObjectProtocol]] = [:]
+
+    /// An accessory app often can't take keyboard focus on macOS 14+: the
+    /// cooperative `NSApp.activate()` can be declined, so the window appears but
+    /// keystrokes keep going to the previous app. That breaks typing in Settings
+    /// and the shortcut recorder, which only sees key events the app receives.
+    /// Become a regular app while such a window is open, then go back to accessory.
+    private func promoteToRegularApp(while window: NSWindow) {
+        if NSApp.activationPolicy() != .regular {
+            NSApp.setActivationPolicy(.regular)
+        }
+
+        let key = ObjectIdentifier(window)
+        guard foregroundWindowCloseObservers[key] == nil else { return }
+        foregroundWindows.add(window)
+        let closed = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification,
+            object: window,
+            queue: .main
+        ) { [weak self] note in
+            MainActor.assumeIsolated {
+                guard let self, let closing = note.object as? NSWindow else { return }
+                self.foregroundWindowDidClose(closing)
+            }
+        }
+        // Some windows (like the SwiftUI Settings window) can be hidden rather than closed.
+        let occlusion = NotificationCenter.default.addObserver(
+            forName: NSWindow.didChangeOcclusionStateNotification,
+            object: window,
+            queue: .main
+        ) { [weak self] note in
+            MainActor.assumeIsolated {
+                guard let self, let changed = note.object as? NSWindow,
+                      !changed.isVisible, !changed.isMiniaturized else { return }
+                self.foregroundWindowDidClose(changed)
+            }
+        }
+        foregroundWindowCloseObservers[key] = [closed, occlusion]
+    }
+
+    private func foregroundWindowDidClose(_ window: NSWindow) {
+        let key = ObjectIdentifier(window)
+        for observer in foregroundWindowCloseObservers.removeValue(forKey: key) ?? [] {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        foregroundWindows.remove(window)
+
+        let othersVisible = foregroundWindows.allObjects.contains {
+            $0 !== window && ($0.isVisible || $0.isMiniaturized)
+        }
+        guard !othersVisible else { return }
+
+        // Defer so the closing window finishes ordering out first.
+        DispatchQueue.main.async {
+            guard NSApp.activationPolicy() == .regular else { return }
+            NSApp.setActivationPolicy(.accessory)
+        }
     }
 
     func removeResponseWindow(_ window: ResponseWindow) {

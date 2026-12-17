@@ -36,13 +36,18 @@ struct MenuBarMenu: View {
             openSettings()
             // For accessory apps, activate after opening so the window
             // comes to front above other applications.
+            // The Settings window may take a few run loop turns to appear,
+            // so look for it for up to ~1s.
             Task { @MainActor in
-                await Task.yield()
-                if let settingsWindow = NSApp.windows.first(where: {
-                    $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window"
-                        || $0.title.contains("Settings")
-                }), settingsWindow.isVisible {
-                    WindowManager.shared.bringWindowToFront(settingsWindow)
+                for _ in 0..<40 {
+                    if let settingsWindow = NSApp.windows.first(where: {
+                        $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window"
+                            || $0.title.contains("Settings")
+                    }), settingsWindow.isVisible {
+                        WindowManager.shared.bringWindowToFront(settingsWindow)
+                        return
+                    }
+                    try? await Task.sleep(for: .milliseconds(25))
                 }
             }
         }
