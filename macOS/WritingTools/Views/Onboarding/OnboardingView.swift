@@ -68,8 +68,7 @@ import ApplicationServices
               isAccessibilityGranted: $isAccessibilityGranted,
               isScreenRecordingGranted: $isScreenRecordingGranted,
               wantsScreenshotOCR: $wantsScreenshotOCR,
-              onRefresh: refreshPermissionStatuses,
-              onOpenPrivacyPane: openPrivacyPane
+              onRefresh: refreshPermissionStatuses
             )
           case 2:
             OnboardingCustomizationStep(appState: appState, settings: settings)
@@ -156,15 +155,6 @@ import ApplicationServices
     isAccessibilityGranted = AXIsProcessTrusted()
     isScreenRecordingGranted =
       OnboardingPermissionsHelper.checkScreenRecording()
-  }
-
-  private func openPrivacyPane(anchor: String) {
-    if let url = URL(
-      string:
-        "x-apple.systemsettings:com.apple.settings.PrivacySecurity.extension?\(anchor)"
-    ) {
-      NSWorkspace.shared.open(url)
-    }
   }
 
   private func openCommandsManager() {

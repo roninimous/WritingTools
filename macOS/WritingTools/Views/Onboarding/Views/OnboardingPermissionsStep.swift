@@ -15,7 +15,6 @@ struct OnboardingPermissionsStep: View {
   @Binding var wantsScreenshotOCR: Bool
 
   var onRefresh: () -> Void
-  var onOpenPrivacyPane: (String) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
@@ -42,9 +41,19 @@ struct OnboardingPermissionsStep: View {
           }
         },
         onSecondary: {
-          onOpenPrivacyPane("Privacy_Accessibility")
+          OnboardingPermissionsHelper.openPrivacyPane("Privacy_Accessibility")
         }
       )
+
+      if !isAccessibilityGranted {
+        Button("Show Writing Tools in Finder") {
+          NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+        }
+        .buttonStyle(.link)
+        Text("If Writing Tools is missing, drag the selected app from Finder into the Accessibility list in System Settings.")
+          .font(.caption)
+          .foregroundStyle(.secondary)
+      }
 
       Divider().padding(.vertical, 4)
 
@@ -82,7 +91,7 @@ struct OnboardingPermissionsStep: View {
             }
           },
           onSecondary: {
-            onOpenPrivacyPane("Privacy_ScreenCapture")
+            OnboardingPermissionsHelper.openPrivacyPane("Privacy_ScreenCapture")
           }
         )
       }
@@ -118,12 +127,7 @@ struct OnboardingPermissionsStep: View {
         Spacer()
 
         Button("Open Privacy & Security") {
-          if let url = URL(
-            string:
-              "x-apple.systemsettings:com.apple.settings.PrivacySecurity.extension"
-          ) {
-            NSWorkspace.shared.open(url)
-          }
+          OnboardingPermissionsHelper.openPrivacyPane()
         }
         .buttonStyle(.link)
         .accessibilityLabel("Open Privacy and Security settings")
@@ -131,12 +135,24 @@ struct OnboardingPermissionsStep: View {
       }
       .padding(.top, 4)
     }
+    .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+      onRefresh()
+    }
   }
 }
 
 // MARK: - Permission Helpers
 
 struct OnboardingPermissionsHelper {
+  @MainActor
+  static func openPrivacyPane(_ anchor: String? = nil) {
+    let base = "x-apple.systempreferences:com.apple.preference.security"
+    let link = base + (anchor.map { "?\($0)" } ?? "")
+    if let url = URL(string: link), NSWorkspace.shared.urlForApplication(toOpen: url) != nil {
+      NSWorkspace.shared.open(url)
+    }
+  }
+
   static func requestAccessibility() {
     let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as CFString
     let options: CFDictionary = [key: true] as CFDictionary
@@ -144,12 +160,7 @@ struct OnboardingPermissionsHelper {
 
     Task { @MainActor in
       try? await Task.sleep(for: .milliseconds(200))
-      if let url = URL(
-        string:
-          "x-apple.systemsettings:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility"
-      ) {
-        NSWorkspace.shared.open(url)
-      }
+      openPrivacyPane("Privacy_Accessibility")
     }
   }
 
