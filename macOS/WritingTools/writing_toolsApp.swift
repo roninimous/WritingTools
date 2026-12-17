@@ -8,8 +8,11 @@ struct writing_toolsApp: App {
     
     var body: some Scene {
         // Menu bar extra provides the status item and dropdown menu
-        MenuBarExtra("Writing Tools", systemImage: "pencil.circle") {
+        MenuBarExtra {
             MenuBarMenu(appState: appState, settings: settings)
+        } label: {
+            Image(nsImage: MenuBarIcon.image)
+                .accessibilityLabel("Writing Tools")
         }
         .menuBarExtraStyle(.menu)
         
