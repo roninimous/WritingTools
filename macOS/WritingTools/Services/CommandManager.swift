@@ -103,6 +103,7 @@ final class CommandManager {
                     notifyCommandsChanged()
                 }
                 addNewlyIntroducedBuiltIns()
+                upgradeUnmodifiedBuiltInPrompts()
             } catch {
                 logger.error("Failed to decode saved commands: \(error.localizedDescription). Backing up corrupted data and resetting to defaults.")
                 // Preserve corrupted data for potential recovery
@@ -180,6 +181,25 @@ final class CommandManager {
                   !commands.contains(where: { $0.id == command.id }) else { continue }
             let insertIndex = commands.lastIndex(where: { $0.isBuiltIn }).map { $0 + 1 } ?? 0
             commands.insert(command, at: insertIndex)
+            changed = true
+        }
+        if changed {
+            saveCommands()
+            notifyCommandsChanged()
+        }
+    }
+
+    /// Built-in prompts saved before a default changed keep the old text. Upgrade
+    /// the ones the user hasn't edited (exact match with the old default).
+    private func upgradeUnmodifiedBuiltInPrompts() {
+        let upgrades: [(id: UUID, oldPrompt: String, newPrompt: String)] = [
+            (CommandModel.BuiltInID.proofread, CommandModel.proofreadPromptV1, CommandModel.proofread.prompt),
+        ]
+        var changed = false
+        for upgrade in upgrades {
+            guard let index = commands.firstIndex(where: { $0.id == upgrade.id }),
+                  commands[index].prompt == upgrade.oldPrompt else { continue }
+            commands[index].prompt = upgrade.newPrompt
             changed = true
         }
         if changed {

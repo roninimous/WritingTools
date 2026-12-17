@@ -186,10 +186,9 @@ struct CommandModel: Codable, Identifiable, Equatable {
         translate,
     ]
 
-    static let proofread = CommandModel(
-            id: BuiltInID.proofread,
-            name: String(localized: "Proofread", comment: "ID for proofreading"),
-            prompt: """
+    /// Proofread's default prompt before the no-contractions rule. Kept so saved
+    /// copies that still match it exactly can be upgraded (see CommandManager).
+    static let proofreadPromptV1 = """
             {
               "role": "proofreading assistant",
               "task": "correct grammar, spelling, and punctuation errors while preserving the original meaning and formatting",
@@ -258,7 +257,40 @@ struct CommandModel: Codable, Identifiable, Equatable {
                 }
               ]
             }
-            """,
+            """
+
+    /// Edits applied to `proofreadPromptV1` to make Proofread write out every
+    /// contraction. They only touch fields the prompt editor keeps when it
+    /// re-saves a prompt.
+    private static let proofreadNoContractionsEdits: [(old: String, new: String)] = [
+        (
+            #"only apply the specified transformation to the literal text.","#,
+            #"only apply the specified transformation to the literal text. Never use contractions: always write them out in full (e.g., \"don't\" becomes \"do not\", \"it's\" becomes \"it is\", \"we're\" becomes \"we are\"), even when the input uses them.","#
+        ),
+        (
+            #""output": "only corrected text","#,
+            #""output": "only corrected text, with every contraction written out in full","#
+        ),
+        (
+            #""Original tone preserved""#,
+            #""Original tone preserved",\#n      "No contractions: all written out in full""#
+        ),
+        (
+            #""output": "I read it, and I don't have any comments."#,
+            #""output": "I read it, and I do not have any comments."#
+        ),
+        (
+            #""explanation": "Added comma after 'it' for proper punctuation."#,
+            #""explanation": "Added comma after 'it' for proper punctuation and wrote out the contraction 'don't' in full."#
+        ),
+    ]
+
+    static let proofread = CommandModel(
+            id: BuiltInID.proofread,
+            name: String(localized: "Proofread", comment: "ID for proofreading"),
+            prompt: proofreadNoContractionsEdits.reduce(proofreadPromptV1) { prompt, edit in
+                prompt.replacingOccurrences(of: edit.old, with: edit.new)
+            },
             icon: "magnifyingglass",
             isBuiltIn: true,
             hasShortcut: false,
