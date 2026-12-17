@@ -102,6 +102,7 @@ final class CommandManager {
                     saveCommands()
                     notifyCommandsChanged()
                 }
+                addNewlyIntroducedBuiltIns()
             } catch {
                 logger.error("Failed to decode saved commands: \(error.localizedDescription). Backing up corrupted data and resetting to defaults.")
                 // Preserve corrupted data for potential recovery
@@ -164,6 +165,29 @@ final class CommandManager {
         UserDefaults.standard.set(true, forKey: hasInitializedKey)
     }
     
+    /// Built-in commands added after the first release. Existing installs get each
+    /// one once; after that, deleting it is respected.
+    private static let introducedBuiltIns: [(command: CommandModel, flagKey: String)] = [
+        (CommandModel.translate, "added_builtin_translate"),
+    ]
+
+    private func addNewlyIntroducedBuiltIns() {
+        var changed = false
+        for (command, flagKey) in Self.introducedBuiltIns {
+            guard !UserDefaults.standard.bool(forKey: flagKey) else { continue }
+            UserDefaults.standard.set(true, forKey: flagKey)
+            guard !deletedDefaultIds.contains(command.id),
+                  !commands.contains(where: { $0.id == command.id }) else { continue }
+            let insertIndex = commands.lastIndex(where: { $0.isBuiltIn }).map { $0 + 1 } ?? 0
+            commands.insert(command, at: insertIndex)
+            changed = true
+        }
+        if changed {
+            saveCommands()
+            notifyCommandsChanged()
+        }
+    }
+
     // MARK: - Reset to Defaults
     
     func resetToDefaults() {
