@@ -15,6 +15,7 @@
 - [Power Features](#power-features)
 - [System Requirements](#system-requirements)
 - [Build From Source (Xcode)](#build-from-source-xcode)
+- [Build & Install Without a Developer Account](#build--install-without-a-developer-account)
 - [Troubleshooting](#troubleshooting)
 - [Privacy](#privacy)
 - [Credits](#credits)
@@ -124,6 +125,41 @@ You can build the macOS app either by opening the project or the package:
 4. Run on **My Mac** (⌘R).
 
 > First debug run will trigger macOS permission prompts (Accessibility / Screen Recording). Accept them and relaunch if prompted. :contentReference[oaicite:2]{index=2}
+
+---
+
+## Build & Install Without a Developer Account
+
+The Xcode project is set up to sign with the original author's Apple team, which you can't use. `build-local.sh` builds the app and signs it locally instead, so all you need is Xcode.
+
+**1. One-time setup**
+- Install **Xcode** (16 or newer) from the App Store and open it once to finish setup.
+- Install the Metal Toolchain, which the on-device (MLX) models need to build:
+  ```bash
+  xcodebuild -downloadComponent MetalToolchain
+  ```
+
+**2. Build**
+```bash
+cd WritingTools/macOS
+./build-local.sh              # creates build/Writing Tools.app
+./build-local.sh --install    # also copies it to /Applications
+./build-local.sh --dmg        # also creates build/WritingTools.dmg to share
+```
+The first build downloads the Swift packages and takes a few minutes; later builds are quicker. If a build fails, the errors are printed and the full log is in `macOS/build/build.log`.
+
+**3. Install and run**
+- If Writing Tools is running, quit it from the menu bar icon (**Quit**), then open `/Applications/Writing Tools.app`.
+- The first time, macOS may refuse to open it because it isn't from an identified developer: right-click the app → **Open** → **Open**.
+- Grant **Accessibility** when asked (**System Settings → Privacy & Security → Accessibility**). Without it, Writing Tools can't read your selection and will ask you to select text.
+
+**4. Updating**
+Pull the latest code and run `./build-local.sh --install` again, then quit and reopen the app. Your settings, commands and permissions carry over.
+
+**Notes**
+- **iCloud command sync is not available** in these builds: it needs a provisioning profile from an Apple Developer team.
+- **Sharing the DMG:** others can install it the same way (right-click → **Open** on first launch, then grant Accessibility). It isn't notarized, so macOS will warn them first.
+- **If Accessibility stops working after an update** (for example after installing a build made another way), remove Writing Tools from the Accessibility list, add `/Applications/Writing Tools.app` again and switch it on.
 
 ---
 
