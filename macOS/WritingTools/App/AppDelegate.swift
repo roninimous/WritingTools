@@ -234,12 +234,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             self.appState.selectedText = capture.text
             self.appState.selectedImages = capture.images
 
-            let window = PopupWindow(appState: self.appState)
-            if !capture.text.isEmpty || !capture.images.isEmpty {
-                window.setContentSize(NSSize(width: 400, height: 400))
-            } else {
-                window.setContentSize(NSSize(width: 400, height: 100))
+            // Nothing selected: tell the user instead of opening an empty popup.
+            if capture.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && capture.images.isEmpty {
+                NoSelectionNotice.shared.show()
+                return
             }
+
+            let window = PopupWindow(appState: self.appState)
+            window.setContentSize(NSSize(width: 400, height: 400))
 
             window.positionNearMouse()
             NSApp.activate()
